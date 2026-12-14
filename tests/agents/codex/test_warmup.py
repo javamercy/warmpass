@@ -1,7 +1,7 @@
 from subprocess import DEVNULL
 
 from tests.support.fakes import FakeAgentProcess
-from warmpass.agents.codex import CodexWarmupAgent
+from warmpass.agents.codex.warmup import CodexWarmupAgent
 
 
 def test_codex_warmup_runs_read_only_and_ephemeral(

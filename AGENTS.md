@@ -13,7 +13,7 @@ Warmpass is a Python 3.14 command-line tool that starts a coding agent's usage w
 | Path | Contents |
 |---|---|
 | `src/warmpass/cli/` | Typer commands. Entry point: `warmpass.cli.main:app` |
-| `src/warmpass/warmup/`, `src/warmpass/scheduling/` | Features and their interfaces |
+| `src/warmpass/warmup/`, `src/warmpass/scheduling/`, `src/warmpass/handoff/` | Features and their interfaces |
 | `src/warmpass/agents/` | Agent integrations |
 | `src/warmpass/scheduling/macos/`, `src/warmpass/scheduling/windows/` | OS scheduler integrations |
 | `src/warmpass/wiring.py` | The only place that picks concrete agents and schedulers |

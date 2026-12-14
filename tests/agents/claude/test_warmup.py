@@ -6,7 +6,7 @@ from pathlib import Path
 from subprocess import DEVNULL
 
 from tests.support.fakes import FakeAgentProcess
-from warmpass.agents.claude import ClaudeWarmupAgent
+from warmpass.agents.claude.warmup import ClaudeWarmupAgent
 
 
 def test_claude_warmup_disables_tools_hooks_and_session_persistence(

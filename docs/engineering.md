@@ -11,13 +11,13 @@ Warmpass has two real variation points: **coding agents** (Claude Code, Codex, A
 | Which agent and which scheduler to build | `warmpass.wiring` (the only place naming concrete integrations; the only place reading `sys.platform` to pick a scheduler) |
 | Running any subprocess | `warmpass.process.run_subprocess` (argument list, timeout, closed stdin, `errors="replace"`) |
 | Where Warmpass keeps records and logs | `warmpass.paths`, via `platformdirs`, resolved when called |
-| Application error base | `warmpass.errors.WarmpassError`; features define subclasses next to their code (`WarmupError`, `SchedulingError`) |
+| Application error base | `warmpass.errors.WarmpassError`; features define subclasses next to their code (`WarmupError`, `SchedulingError`, `HandoffError`) |
 | Schedule record → OS triggers | `warmpass.scheduling.service.expand_triggers`, pure: no clock, file, or platform access |
 | The `warmpass warmup …` arguments a job runs | `warmpass.scheduling.service.build_warmup_arguments` |
 | Locating the `warmpass` executable for jobs | `warmpass.scheduling.executable` |
-| Agent and scheduler interfaces | `warmpass.warmup.base.WarmupAgent`, `warmpass.scheduling.base.OSJobScheduler`, defined next to the features that call them |
+| Agent and scheduler interfaces | `warmpass.warmup.base.WarmupAgent`, `warmpass.scheduling.base.OSJobScheduler`, `warmpass.handoff.base.SessionStore`, defined next to the features that call them |
 
-Dependency direction: `cli` → features (`warmup`, `scheduling`) → integrations (`agents`, `scheduling.macos`, `scheduling.windows`). Features never import `cli` or Typer.
+Dependency direction: `cli` → features (`warmup`, `scheduling`, `handoff`) → integrations (`agents`, `scheduling.macos`, `scheduling.windows`). Features never import `cli` or Typer.
 
 Extension check: adding a fourth agent or the Linux scheduler should touch one new integration module plus one entry in `wiring`.
 
@@ -70,8 +70,9 @@ Every option `build_warmup_arguments` forwards, its spelling, its accepted value
 
 Handoff moves a local conversation into a new, idle session of another agent. Its contract, supported directions, and platforms are in [docs/handoff/specification.md](handoff/specification.md), which wins over anything here. Rules that hold regardless of design:
 
-- Reading an agent's local session files is the most fragile coupling in the project, because the formats are undocumented and change between versions. It stays inside that agent's integration, tolerates unknown fields, and fails naming the agent and its version when the format is not understood.
-- Session content never goes on a command line and is never logged. Files holding it are user-only (`0o600`).
+- Reading an agent's local session files is the most fragile coupling in the project, because the formats are undocumented and change between versions. It stays inside that agent's package (`agents.claude.sessions`, `agents.codex.sessions`, sharing JSONL parsing in `agents.session_files`), honors `CLAUDE_CONFIG_DIR` / `CODEX_HOME`, tolerates unknown fields, and fails naming the agent and its version when the format is not understood.
+- Session listing (`handoff list`) reads local session files directly without invoking agent binaries, matches the current directory by exact resolved path (`os.path.normcase(path.resolve())`), orders by newest recorded timestamp, and counts unreadable files as skipped rather than failing the listing.
+- Session content never goes on a command line and is never logged. Validation error messages omit raw input values. Files holding session content are user-only (`0o600`).
 - Any step that would spend model quota requires the user's explicit consent.
 
 ## Typer specifics

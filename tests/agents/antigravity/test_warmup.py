@@ -1,7 +1,7 @@
 from subprocess import DEVNULL
 
 from tests.support.fakes import FakeAgentProcess
-from warmpass.agents.antigravity import AntigravityWarmupAgent
+from warmpass.agents.antigravity.warmup import AntigravityWarmupAgent
 
 
 def test_antigravity_warmup_uses_json_output_and_no_slash_commands(

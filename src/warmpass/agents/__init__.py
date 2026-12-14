@@ -1,1 +1,1 @@
-"""Subprocess adapters that run coding agent CLIs for warmup."""
+"""Coding agent integrations for warmup and handoff."""
