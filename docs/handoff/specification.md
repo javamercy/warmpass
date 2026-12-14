@@ -6,7 +6,7 @@
 |---|---|---|
 | S1 List source sessions | verified | All automated criteria pass on macOS; Windows and Linux CI pending |
 | S2 Run Claude Code → Codex | built | AC4–AC16 pass on macOS; AC17 confirmed on macOS, Windows and Linux CI pending |
-| S3 Run Codex → Claude Code | not started | |
+| S3 Run Codex → Claude Code | built | AC4–AC16 pass on macOS; AC17 confirmed on macOS, Windows and Linux CI pending |
 | S4 Desktop app visibility | not started | |
 
 States: not started, in progress, built (tests pass), verified (acceptance criteria checked, including manual checks). Sections left out on purpose: none.
@@ -115,7 +115,7 @@ Handoff never prompts, with or without a terminal. It spends no model quota, so 
 
 - **R16.** The target session must be a native session of the target agent, bound to the source session's directory.
 - **R17.** The target session must be idle: Warmpass must not send a prompt to any model or start a turn.
-- **R18.** `claude --resume <id>` (Claude Code) or `codex resume <id>` (Codex) must open the target session with the converted history visible and usable by the model.
+- **R18.** `claude --resume <id>` (with `--model <name>` when `--model` was supplied) for Claude Code, or `codex resume <id>` for Codex, must open the target session with the converted history visible and usable by the model.
 - **R19.** The target session must appear in the target agent's desktop app (Claude Desktop, Codex app) once that app's session list is refreshed or the app restarted.
 - **R20.** With `--model`, the target session must use that model, passed unchanged; without it, the target agent's default.
 - **R21.** Each run must create a new, independent target session, even for a source handed off before.
@@ -223,6 +223,8 @@ S2 and S3 are independent of each other.
 | 2026-12-14 | Supported version ranges accept current major/minor lines: Claude Code `>=2.0.0, <3.0.0` and Codex `>=0.174.0, <1.0.0`. Bumping to a new major line requires certifying AC17/AC18 on that release and updating the table. | Avoids blocking routine patch/minor updates while still rejecting major format breaks before writing. |
 | 2026-12-14 | S2 creates Codex target sessions by writing a native rollout JSONL under `CODEX_HOME/sessions/YYYY/MM/DD/` (`session_meta`, optional `turn_context` for `--model`, `event_msg/item_completed`, and `response_item`). | Verified offline against Codex CLI 0.177.3: `thread/inject_items` yields neither listed threads nor visible turns, whereas native rollouts are listed, idle, resumable, preserve `--model`, and require zero model calls. |
 | 2026-12-14 | Name every target session `Handoff from <source-agent> : <session-name>` when the source has an explicit name, or `Handoff from <source-agent> : <source-session-id>` otherwise (for Codex via `codex app-server` `thread/name/set` over stdio JSON-RPC). | Makes handed-off sessions immediately recognizable in target lists while preserving user-given names when available. |
+| 2026-12-14 | S3 creates Claude Code target sessions by writing a native JSONL file under `<CLAUDE_CONFIG_DIR>/projects/<encoded-cwd>/<uuid>.jsonl` (`parentUuid` chain, native `user`/`assistant`/`tool_use`/`tool_result`, and `custom-title`). | Claude Code has no public API to import foreign history without calling a model; native JSONL is idle, resumable, named, and matches S2's approach for Codex. |
+| 2026-12-14 | When `--to claude --model <name>` is given, record the model in the JSONL assistant rows and include `--model <name>` in the printed resume command (`claude --resume <id> --model <name>`). | Claude Code's `claude --resume <id>` starts with the user's default model unless `--model` is passed on the CLI. |
 
 ## Open questions
 
