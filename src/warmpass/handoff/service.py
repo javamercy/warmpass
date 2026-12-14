@@ -68,7 +68,10 @@ def desktop_refresh_note(target_agent: HandoffAgent) -> str:
         case HandoffAgent.CODEX:
             return "If the Codex desktop app is open, refresh or restart it to see the new session."
         case HandoffAgent.CLAUDE:
-            return "If Claude Desktop is open, refresh or restart it to see the new session."
+            return (
+                "If Claude Desktop is open, refresh or restart it and use "
+                "'Import Claude Code CLI session' for this folder to open the new session."
+            )
         case _:
             assert_never(target_agent)
 

@@ -9,6 +9,7 @@ import pytest
 from warmpass.handoff.models import HandoffAgent, SessionScan, SessionSummary
 from warmpass.handoff.service import (
     build_resume_command,
+    desktop_refresh_note,
     format_target_session_name,
     list_sessions,
 )
@@ -173,3 +174,15 @@ def test_build_resume_command_for_claude_includes_model_when_set() -> None:
         build_resume_command(HandoffAgent.CODEX, "tid-1", model="gpt-5")
         == "codex resume tid-1"
     )
+
+
+def test_desktop_refresh_note_names_desktop_action_for_each_target() -> None:
+    """R19: desktop note guides refreshing/restarting Codex app and importing CLI session in Claude Desktop."""
+    codex_note = desktop_refresh_note(HandoffAgent.CODEX)
+    claude_note = desktop_refresh_note(HandoffAgent.CLAUDE)
+
+    assert "Codex desktop app" in codex_note
+    assert "refresh or restart" in codex_note
+    assert "Claude Desktop" in claude_note
+    assert "refresh or restart" in claude_note
+    assert "Import Claude Code CLI session" in claude_note
