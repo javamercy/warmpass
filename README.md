@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Run and schedule coding agent warmups so your usage windows start early.</strong>
+  <strong>Start coding agent usage windows early, schedule warmups, and hand off conversations between agents.</strong>
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 
 ---
 
-Warmpass sends a minimal, non-interactive prompt to supported coding agents (Claude Code, Codex, Antigravity) on demand, or registers native OS jobs (`launchd` on macOS, Task Scheduler on Windows) to trigger warmups automatically on a daily or weekly schedule.
+Warmpass sends a minimal, non-interactive prompt to supported coding agents (Claude Code, Codex, Antigravity) on demand, registers native OS jobs (`launchd` on macOS, Task Scheduler on Windows) to trigger warmups automatically on a daily or weekly schedule, and hands off local conversations directly between Claude Code and Codex without spending model quota.
 
 > **Early development:** Warmpass is in early development (`0.1.x`). Commands, output formats, and schedule records may change between releases.
 
@@ -25,6 +25,7 @@ Warmpass sends a minimal, non-interactive prompt to supported coding agents (Cla
 - **Operating system:**
   - `warmup`: macOS, Windows, and Linux.
   - `schedule`: macOS (`launchd`) and Windows (`Task Scheduler`).
+  - `handoff`: macOS and Windows (Linux expected to work).
 - **Coding agent CLI:** At least one supported agent installed on `PATH` and already signed in:
 
 | Agent | `--agent` value | Required CLI | Prerequisite |
@@ -71,6 +72,12 @@ Inspect your active schedules:
 
 ```sh
 warmpass schedule list
+```
+
+Hand off the most recent Claude Code session in the current directory into a new, idle Codex session:
+
+```sh
+warmpass handoff run --from claude --to codex
 ```
 
 ## Usage
@@ -168,6 +175,61 @@ warmpass schedule clear
 warmpass schedule clear --yes
 ```
 
+---
+
+### `warmpass handoff`
+
+Move a local conversation between **Claude Code** (`claude`) and **Codex** (`codex`) into a new, idle native session of the target agent without calling a model or spending quota. The source session is never modified.
+
+#### List source sessions
+
+```sh
+warmpass handoff list --from <claude|codex> [--all-dirs] [--json]
+```
+
+| Option | Required | Description |
+|---|---|---|
+| `--from` | Yes | Source agent: `claude` or `codex`. |
+| `--all-dirs` | No | List sessions from every directory instead of only the current directory. |
+| `--json` | No | Print one JSON object on `stdout` instead of text. |
+
+#### Run a handoff
+
+```sh
+warmpass handoff run \
+  --from <claude|codex> \
+  --to <claude|codex> \
+  [--session <session-id>] \
+  [--model <model-id>] \
+  [--json]
+```
+
+| Option | Required | Description |
+|---|---|---|
+| `--from` | Yes | Source agent (`claude` or `codex`). |
+| `--to` | Yes | Target agent (`claude` or `codex`, must differ from `--from`). |
+| `--session` | No | Source session ID. Defaults to the source agent's newest session for the current directory. |
+| `--model` | No | Model for the target session, passed unchanged. Omit to use the target agent's default. |
+| `--json` | No | Print one JSON object on `stdout` (for success or failure). |
+
+**Examples:**
+
+```sh
+# List Claude Code sessions for the current directory
+warmpass handoff list --from claude
+
+# Hand off the latest Claude Code session here to Codex
+warmpass handoff run --from claude --to codex
+
+# Hand off a specific Codex session to Claude Code with an explicit model
+warmpass handoff run --from codex --to claude --session <id> --model sonnet
+```
+
+**Output & exit codes:**
+- Prints the source session used, the new target session ID, the exact resume command (`codex resume <id>` or `claude --resume <id> [--model <name>]`), counts of items rendered as text and dropped, whether an in-progress last turn was left out, and a desktop app note.
+- Never prompts, so both people and coding agents can invoke it non-interactively.
+- Exits `0` on success (including `list` with no sessions), `1` on handoff failure (emitting a stable error `code` with `--json`), and `2` on invalid arguments.
+
 ## How It Works & Behavior
 
 ### Warmup execution
@@ -185,6 +247,12 @@ warmpass schedule clear --yes
 ### Missed runs & sleep
 - **macOS:** `launchd` (`StartCalendarInterval`) may run a missed trigger after waking from sleep.
 - **Windows:** Missed triggers while asleep or powered off are skipped rather than run late.
+
+### Handoff & desktop apps
+- Converts completed turns in order (mapping user/assistant messages and tool calls natively, rendering unmapped items such as reasoning/events as labeled text, dropping binary attachments with placeholders, and omitting any in-progress final turn).
+- Opens target history with a provenance note and names the target session `Handoff from <source-agent> : <title or session ID>`.
+- Checks installed agent versions (`--version` only) before writing, creates session files with `0o600` permissions on POSIX, and removes partial target data if a write fails.
+- **Desktop apps:** Refresh or restart the **Codex desktop app** to see new Codex sessions directly; in **Claude Desktop**, refresh or restart and use **Import Claude Code CLI session** for the project folder.
 
 ### Local files & logs
 - **macOS:**

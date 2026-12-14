@@ -7,7 +7,7 @@
 | S1 List source sessions | verified | All automated criteria pass on macOS; Windows and Linux CI pending |
 | S2 Run Claude Code → Codex | built | AC4–AC16 pass on macOS; AC17 confirmed on macOS, Windows and Linux CI pending |
 | S3 Run Codex → Claude Code | built | AC4–AC16 pass on macOS; AC17 confirmed on macOS, Windows and Linux CI pending |
-| S4 Desktop app visibility | not started | |
+| S4 Desktop app visibility | built | AC18 confirmed on macOS for both directions (Codex app lists directly; Claude Desktop offers 'Import Claude Code CLI session'); Windows check pending |
 
 States: not started, in progress, built (tests pass), verified (acceptance criteria checked, including manual checks). Sections left out on purpose: none.
 
@@ -225,6 +225,7 @@ S2 and S3 are independent of each other.
 | 2026-12-14 | Name every target session `Handoff from <source-agent> : <session-name>` when the source has an explicit name, or `Handoff from <source-agent> : <source-session-id>` otherwise (for Codex via `codex app-server` `thread/name/set` over stdio JSON-RPC). | Makes handed-off sessions immediately recognizable in target lists while preserving user-given names when available. |
 | 2026-12-14 | S3 creates Claude Code target sessions by writing a native JSONL file under `<CLAUDE_CONFIG_DIR>/projects/<encoded-cwd>/<uuid>.jsonl` (`parentUuid` chain, native `user`/`assistant`/`tool_use`/`tool_result`, and `custom-title`). | Claude Code has no public API to import foreign history without calling a model; native JSONL is idle, resumable, named, and matches S2's approach for Codex. |
 | 2026-12-14 | When `--to claude --model <name>` is given, record the model in the JSONL assistant rows and include `--model <name>` in the printed resume command (`claude --resume <id> --model <name>`). | Claude Code's `claude --resume <id>` starts with the user's default model unless `--model` is passed on the CLI. |
+| 2026-12-14 | For S4 desktop visibility, Warmpass writes only each agent's native session store (Codex rollout + `codex app-server` `thread/name/set`; Claude Code project JSONL + `custom-title`) and does not touch Claude Desktop's private multi-account `claude-code-sessions/` sidecar files. | Verified on macOS: Codex desktop app lists and opens the new session directly after refresh/restart, and Claude Desktop surfaces the CLI session via 'Import Claude Code CLI session' without coupling Warmpass to private Electron account directories. |
 
 ## Open questions
 
