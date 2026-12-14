@@ -7,7 +7,11 @@ from pathlib import Path
 import pytest
 
 from warmpass.handoff.models import HandoffAgent, SessionScan, SessionSummary
-from warmpass.handoff.service import format_target_session_name, list_sessions
+from warmpass.handoff.service import (
+    build_resume_command,
+    format_target_session_name,
+    list_sessions,
+)
 
 
 class FakeSessionStore:
@@ -156,3 +160,16 @@ def test_target_session_name_falls_back_to_source_session_id() -> None:
     )
 
     assert name == "Handoff from claude : abc-123"
+
+
+def test_build_resume_command_for_claude_includes_model_when_set() -> None:
+    """R18 & R20: Claude resume command includes --model when provided, omits it otherwise."""
+    assert build_resume_command(HandoffAgent.CLAUDE, "sid-1") == "claude --resume sid-1"
+    assert (
+        build_resume_command(HandoffAgent.CLAUDE, "sid-1", model="claude-sonnet-4-6")
+        == "claude --resume sid-1 --model claude-sonnet-4-6"
+    )
+    assert (
+        build_resume_command(HandoffAgent.CODEX, "tid-1", model="gpt-5")
+        == "codex resume tid-1"
+    )

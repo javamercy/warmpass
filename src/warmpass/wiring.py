@@ -7,11 +7,10 @@ from typing import assert_never
 
 from warmpass.handoff.base import (
     ConversationReader,
-    HandoffError,
     SessionStore,
     TargetSessionWriter,
 )
-from warmpass.handoff.models import HandoffAgent, HandoffErrorCode
+from warmpass.handoff.models import HandoffAgent
 from warmpass.models import AgentType
 from warmpass.paths import get_store_directory
 from warmpass.scheduling.base import OSJobScheduler, SchedulingError
@@ -124,9 +123,11 @@ def create_conversation_reader(agent: HandoffAgent) -> ConversationReader:
             )
 
         case HandoffAgent.CODEX:
-            raise HandoffError(
-                "Handoff from codex is not supported yet (planned in S3).",
-                code=HandoffErrorCode.UNREADABLE_SESSION,
+            from warmpass.agents.codex.reader import CodexConversationReader
+            from warmpass.agents.codex.sessions import codex_home_directory
+
+            return CodexConversationReader(
+                codex_home_directory(environ=os.environ, home=Path.home())
             )
 
         case _:
@@ -145,9 +146,11 @@ def create_target_session_writer(agent: HandoffAgent) -> TargetSessionWriter:
             )
 
         case HandoffAgent.CLAUDE:
-            raise HandoffError(
-                "Handoff to claude is not supported yet (planned in S3).",
-                code=HandoffErrorCode.WRITE_FAILED,
+            from warmpass.agents.claude.sessions import claude_config_directory
+            from warmpass.agents.claude.writer import ClaudeSessionWriter
+
+            return ClaudeSessionWriter(
+                claude_config_directory(environ=os.environ, home=Path.home())
             )
 
         case _:

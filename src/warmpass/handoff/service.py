@@ -44,12 +44,19 @@ def is_same_directory(first: Path, second: Path) -> bool:
     return os.path.normcase(first.resolve()) == os.path.normcase(second.resolve())
 
 
-def build_resume_command(target_agent: HandoffAgent, session_id: str) -> str:
+def build_resume_command(
+    target_agent: HandoffAgent,
+    session_id: str,
+    *,
+    model: str | None = None,
+) -> str:
     """Return the exact CLI command that opens the new target session."""
     match target_agent:
         case HandoffAgent.CODEX:
             return f"codex resume {session_id}"
         case HandoffAgent.CLAUDE:
+            if model is not None:
+                return f"claude --resume {session_id} --model {model}"
             return f"claude --resume {session_id}"
         case _:
             assert_never(target_agent)
@@ -190,7 +197,9 @@ def run_handoff(
         source_directory=conversation.directory,
         target_agent=target_agent,
         target_session_id=target_session_id,
-        resume_command=build_resume_command(target_agent, target_session_id),
+        resume_command=build_resume_command(
+            target_agent, target_session_id, model=model
+        ),
         model=model,
         rendered_as_text_count=rendered_count,
         dropped_count=dropped_count,
