@@ -5,7 +5,7 @@
 | Slice | State | Notes |
 |---|---|---|
 | S1 List source sessions | verified | All automated criteria pass on macOS; Windows and Linux CI pending |
-| S2 Run Claude Code → Codex | not started | |
+| S2 Run Claude Code → Codex | built | AC4–AC16 pass on macOS; AC17 confirmed on macOS, Windows and Linux CI pending |
 | S3 Run Codex → Claude Code | not started | |
 | S4 Desktop app visibility | not started | |
 
@@ -120,6 +120,7 @@ Handoff never prompts, with or without a terminal. It spends no model quota, so 
 - **R20.** With `--model`, the target session must use that model, passed unchanged; without it, the target agent's default.
 - **R21.** Each run must create a new, independent target session, even for a source handed off before.
 - **R22.** On success, `run` must print the target session ID and the exact resume command.
+- **R32.** Handoff must name the target session `Handoff from <source-agent> : <session-name>` when the source session has an explicit name, or `Handoff from <source-agent> : <source-session-id>` when it does not.
 
 ### Safety and failure
 
@@ -158,8 +159,8 @@ Handoff never prompts, with or without a terminal. It spends no model quota, so 
 
 | Agent | Supported range |
 |---|---|
-| Claude Code | To be set by S2/S3 (see Q1) |
-| Codex | To be set by S2/S3 (see Q1) |
+| Claude Code | `>=2.0.0, <3.0.0` (verified on `2.1.332`) |
+| Codex | `>=0.174.0, <1.0.0` (verified on `0.177.3`) |
 
 ## Acceptance criteria
 
@@ -187,8 +188,8 @@ Handoff never prompts, with or without a terminal. It spends no model quota, so 
 | Slice | Delivers | Requirements | Criteria | Depends on |
 |---|---|---|---|---|
 | S1 | `handoff list` for Claude Code and Codex, text and JSON | R1–R3, R26, R28, R29 (list), R31 | AC1–AC3, AC16 (list) | — |
-| S2 | `handoff run --from claude --to codex`, visible in Codex CLI | R4–R18, R20–R30 | AC4–AC17 (Claude → Codex) | S1 |
-| S3 | `handoff run --from codex --to claude`, visible in Claude Code CLI | R4–R18, R20–R30 | AC4–AC17 (Codex → Claude) | S1 |
+| S2 | `handoff run --from claude --to codex`, visible in Codex CLI | R4–R18, R20–R30, R32 | AC4–AC17 (Claude → Codex) | S1 |
+| S3 | `handoff run --from codex --to claude`, visible in Claude Code CLI | R4–R18, R20–R30, R32 | AC4–AC17 (Codex → Claude) | S1 |
 | S4 | Desktop app visibility, both directions | R19 | AC18 | S2, S3 |
 
 S2 and S3 are independent of each other.
@@ -219,9 +220,11 @@ S2 and S3 are independent of each other.
 | 2026-12-12 | Current-directory matching is an exact comparison of resolved `cwd` paths (symlinks resolved; case-insensitive on Windows), excluding subdirectories and other worktrees. | Avoids silently crossing project or worktree boundaries. |
 | 2026-12-12 | Last activity time is the newest timestamp recorded inside the session file. | Stable across file copies and metadata touches, unlike filesystem mtime. |
 | 2026-12-12 | `handoff list` skips unreadable session files, reports the count on stderr, includes `skipped` in `--json` output, and exits 0. | One corrupt or future-format file does not block listing the rest, while still surfacing the gap. |
+| 2026-12-14 | Supported version ranges accept current major/minor lines: Claude Code `>=2.0.0, <3.0.0` and Codex `>=0.174.0, <1.0.0`. Bumping to a new major line requires certifying AC17/AC18 on that release and updating the table. | Avoids blocking routine patch/minor updates while still rejecting major format breaks before writing. |
+| 2026-12-14 | S2 creates Codex target sessions by writing a native rollout JSONL under `CODEX_HOME/sessions/YYYY/MM/DD/` (`session_meta`, optional `turn_context` for `--model`, `event_msg/item_completed`, and `response_item`). | Verified offline against Codex CLI 0.177.3: `thread/inject_items` yields neither listed threads nor visible turns, whereas native rollouts are listed, idle, resumable, preserve `--model`, and require zero model calls. |
+| 2026-12-14 | Name every target session `Handoff from <source-agent> : <session-name>` when the source has an explicit name, or `Handoff from <source-agent> : <source-session-id>` otherwise (for Codex via `codex app-server` `thread/name/set` over stdio JSON-RPC). | Makes handed-off sessions immediately recognizable in target lists while preserving user-given names when available. |
 
 ## Open questions
 
-- **Q1.** Which Claude Code and Codex versions are supported, and how a new version gets certified. Decided by the builder of S2/S3 with the user. Blocks: S2, S3.
 - **Q2.** Summary mode: where the handoff file is written and how quota consent is given without a prompt (for example a required flag). Decided by the user when summary mode is specified. Blocks: nothing in v1.
 - **Q3.** If research shows a requirement here cannot be met for a direction (for example native, idle, desktop-visible history), the spec is revised with the user. Blocks: the affected slice.

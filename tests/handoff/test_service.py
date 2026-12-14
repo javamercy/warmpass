@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from warmpass.handoff.models import SessionScan, SessionSummary
-from warmpass.handoff.service import list_sessions
+from warmpass.handoff.models import HandoffAgent, SessionScan, SessionSummary
+from warmpass.handoff.service import format_target_session_name, list_sessions
 
 
 class FakeSessionStore:
@@ -134,3 +134,25 @@ def test_directory_case_is_ignored_on_windows(directories: tuple[Path, Path]) ->
     result = list_sessions(store, directory=alpha)
 
     assert [session.id for session in result.sessions] == ["s"]
+
+
+def test_target_session_name_uses_source_title_when_present() -> None:
+    """R32: named source formats as 'Handoff from <agent> : <title>'."""
+    name = format_target_session_name(
+        source_agent=HandoffAgent.CLAUDE,
+        source_session_id="abc-123",
+        source_title="Auth Refactor",
+    )
+
+    assert name == "Handoff from claude : Auth Refactor"
+
+
+def test_target_session_name_falls_back_to_source_session_id() -> None:
+    """R32: unnamed source formats as 'Handoff from <agent> : <id>'."""
+    name = format_target_session_name(
+        source_agent=HandoffAgent.CLAUDE,
+        source_session_id="abc-123",
+        source_title=None,
+    )
+
+    assert name == "Handoff from claude : abc-123"

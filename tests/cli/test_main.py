@@ -20,6 +20,7 @@ runner = CliRunner()
         pytest.param(["schedule", "list"], id="schedule-list"),
         pytest.param(["handoff"], id="handoff"),
         pytest.param(["handoff", "list"], id="handoff-list"),
+        pytest.param(["handoff", "run"], id="handoff-run"),
     ],
 )
 @pytest.mark.usefixtures("cli_service")

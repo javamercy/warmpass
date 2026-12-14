@@ -45,6 +45,7 @@ def forbid_real_agents_and_schedulers(
 ) -> None:
     """Allow only the Python interpreter and the test's scheduler stand-ins."""
     real_run = subprocess.run
+    real_popen = subprocess.Popen
     allowed_executables = {
         sys.executable,
         str(tmp_path / "launchctl"),
@@ -59,10 +60,18 @@ def forbid_real_agents_and_schedulers(
             raise AssertionError(f"Test tried to run a real program: {command[0]!r}")
         return real_run(command, **options)
 
+    def popen_only_stand_ins(
+        command: list[str], **options: Any
+    ) -> subprocess.Popen[Any]:
+        if command[0] not in allowed_executables:
+            raise AssertionError(f"Test tried to launch a real program: {command[0]!r}")
+        return real_popen(command, **options)
+
     def refuse_real_scheduler() -> None:
         raise AssertionError("Test tried to build a real OS job scheduler.")
 
     monkeypatch.setattr(process.subprocess, "run", run_only_stand_ins)
+    monkeypatch.setattr(process.subprocess, "Popen", popen_only_stand_ins)
     monkeypatch.setattr(
         "warmpass.scheduling.macos.factory.create_macos_warmup_scheduler",
         refuse_real_scheduler,
