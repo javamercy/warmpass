@@ -5,8 +5,13 @@ import sys
 from pathlib import Path
 from typing import assert_never
 
-from warmpass.handoff.base import SessionStore
-from warmpass.handoff.models import HandoffAgent
+from warmpass.handoff.base import (
+    ConversationReader,
+    HandoffError,
+    SessionStore,
+    TargetSessionWriter,
+)
+from warmpass.handoff.models import HandoffAgent, HandoffErrorCode
 from warmpass.models import AgentType
 from warmpass.paths import get_store_directory
 from warmpass.scheduling.base import OSJobScheduler, SchedulingError
@@ -90,6 +95,59 @@ def create_session_store(agent: HandoffAgent) -> SessionStore:
 
             return CodexSessionStore(
                 codex_home_directory(environ=os.environ, home=Path.home())
+            )
+
+        case _:
+            assert_never(agent)
+
+
+def handoff_agent_executable(agent: HandoffAgent) -> str:
+    """Return the CLI executable name for the given handoff agent."""
+    match agent:
+        case HandoffAgent.CLAUDE:
+            return "claude"
+        case HandoffAgent.CODEX:
+            return "codex"
+        case _:
+            assert_never(agent)
+
+
+def create_conversation_reader(agent: HandoffAgent) -> ConversationReader:
+    """Create the source conversation reader for the given handoff agent."""
+    match agent:
+        case HandoffAgent.CLAUDE:
+            from warmpass.agents.claude.reader import ClaudeConversationReader
+            from warmpass.agents.claude.sessions import claude_config_directory
+
+            return ClaudeConversationReader(
+                claude_config_directory(environ=os.environ, home=Path.home())
+            )
+
+        case HandoffAgent.CODEX:
+            raise HandoffError(
+                "Handoff from codex is not supported yet (planned in S3).",
+                code=HandoffErrorCode.UNREADABLE_SESSION,
+            )
+
+        case _:
+            assert_never(agent)
+
+
+def create_target_session_writer(agent: HandoffAgent) -> TargetSessionWriter:
+    """Create the target session writer for the given handoff agent."""
+    match agent:
+        case HandoffAgent.CODEX:
+            from warmpass.agents.codex.sessions import codex_home_directory
+            from warmpass.agents.codex.writer import CodexSessionWriter
+
+            return CodexSessionWriter(
+                codex_home_directory(environ=os.environ, home=Path.home())
+            )
+
+        case HandoffAgent.CLAUDE:
+            raise HandoffError(
+                "Handoff to claude is not supported yet (planned in S3).",
+                code=HandoffErrorCode.WRITE_FAILED,
             )
 
         case _:
